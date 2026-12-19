@@ -28,16 +28,19 @@ attractor's is drawn the same way, never carried):
 |---|---|
 | `textures/pipe/item_pipe/base.png` | drawn: a 32x32 steel plate, bevelled rim, four rivets, diagonal sheen |
 | `textures/pipe/item_pipe/straight.png` | drawn: a 32x32 arm band, two rails with a brass groove and an eight-pixel seam |
+| `textures/pipe/fluid_pipe/base.png` | drawn: the steel plate with a water-blue channel ring and its rim lit |
+| `textures/pipe/fluid_pipe/straight.png` | drawn: the arm band with the groove in water blue |
 | `textures/item/extractor.png` | drawn: a 16x16 brass funnel — ring, throat, nozzle — on the steel field |
 | `textures/item/attractor.png` | drawn: a 16x16 brass suction port — a ring around a hub — on the steel field |
+| `textures/item/wrench.png` | drawn: a 16x16 brass open-end spanner on the steel field, a ring at one end and an open jaw at the other |
 
 `tools/gen_textures.py` holds the palette and the closed-form pattern, uses no randomness and reads
-no upstream file; `--check` re-renders the four PNGs and compares byte for byte.
+no upstream file; `--check` re-renders every drawn PNG and compares byte for byte.
 
 The data files that were the jar's own bytes are **rewritten from what they express** (same
 ingredients, pattern, drop and model layer; this port's own key order, indentation and trailing
-newline) by `tools/assemble_content.py`: both attachment item models, the pipe's loot table (in
-26.3's typed-condition shape) and the three shaped recipes.
+newline) by `tools/assemble_content.py`: both attachment item models, the two pipes' loot tables (in
+26.3's typed-condition shape) and every carried shaped recipe.
 
 `tools/check_provenance.py` proves the claim mechanically — it compares the sha256 of **every**
 packaged file against **every** entry of the jar and asserts **0 matches** — and writes
@@ -48,7 +51,7 @@ seven jar-identical files, which is why the version exists.
 
 No Java code, no compiled classes, no Mojang material, and no upstream art. `src/runtime.rs` and
 `src/lib.rs` are a clean-room Rust rewrite against Horizon's documented mod API (`horizon-mod-api`,
-SDK `0a875da`); the behaviour they implement was read from the public repository and is recorded in
+SDK `7ec3f5b`); the behaviour they implement was read from the public repository and is recorded in
 `FINDINGS.md`.
 
 **Rank 1 (LGPL, copyleft) for the code.** A published port may be redistributed and modified under
