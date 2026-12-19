@@ -16,6 +16,10 @@ What each file *means* (read from the jar's data, kept exactly):
   gives one;
 * the attractor is shaped ` e ` / `mrm` / ` p ` — ender pearl over iron/redstone/iron over paper —
   and gives one;
+* the filter is shaped ` l ` / `mrm` / ` p ` — lapis over iron/redstone/iron over paper — and
+  gives one; the inhibitor is one row `mnm` — iron, nugget, iron — and gives four;
+* the wrench is shaped ` i ` / `lii` / `il ` — iron over lapis/iron/iron over iron/lapis — and
+  gives one; its model is `minecraft:item/handheld`, and it joins `c:tools/wrench`;
 * the pipe drops itself, gated on `minecraft:survives_explosion`, one roll, its own random sequence;
 * each attachment's item model is `minecraft:item/generated` with `moderndynamics:item/<name>` as
   layer 0.
@@ -40,10 +44,40 @@ PORT = Path(__file__).resolve().parent.parent
 
 MODEL = "assets/moderndynamics/models/item/extractor.json"
 MODEL_ATTRACTOR = "assets/moderndynamics/models/item/attractor.json"
+MODEL_FILTER = "assets/moderndynamics/models/item/filter.json"
+MODEL_INHIBITOR = "assets/moderndynamics/models/item/inhibitor.json"
+MODEL_WRENCH = "assets/moderndynamics/models/item/wrench.json"
+TAG_WRENCH = "data/c/tags/item/tools/wrench.json"
 LOOT = "data/moderndynamics/loot_table/blocks/item_pipe.json"
+LOOT_FLUID = "data/moderndynamics/loot_table/blocks/fluid_pipe.json"
 RECIPE_EXTRACTOR = "data/moderndynamics/recipe/extractor.json"
 RECIPE_ATTRACTOR = "data/moderndynamics/recipe/attractor.json"
+RECIPE_FILTER = "data/moderndynamics/recipe/filter.json"
+RECIPE_INHIBITOR = "data/moderndynamics/recipe/inhibitor.json"
+RECIPE_WRENCH = "data/moderndynamics/recipe/wrench.json"
 RECIPE_PIPE = "data/moderndynamics/recipe/item_pipe.json"
+RECIPE_FLUID_PIPE = "data/moderndynamics/recipe/fluid_pipe.json"
+RECIPE_MACHINE_EXTENDER = "data/moderndynamics/recipe/machine_extender.json"
+
+# The energy cable family and the machine extender: their loot tables are the same
+# self-drop, and the extender's recipe is the jar's (iron bars around an item and a fluid pipe).
+ENERGY_BLOCKS = ["lv_cable", "mv_cable", "hv_cable", "ev_cable", "superconductor_cable"]
+EXTENDER = "machine_extender"
+
+
+def loot_table(block: str) -> dict:
+    """One block's self-drop, in 26.3's shape: one typed condition, integral rolls."""
+    return {
+        "type": "minecraft:block",
+        "random_sequence": f"moderndynamics:blocks/{block}",
+        "pools": [
+            {
+                "rolls": 1,
+                "condition": {"type": "minecraft:survives_explosion"},
+                "entries": [{"type": "minecraft:item", "name": f"moderndynamics:{block}"}],
+            }
+        ],
+    }
 
 
 def shaped(pattern: list[str], key: dict[str, str], item: str, count: int) -> dict:
@@ -74,6 +108,19 @@ def build() -> dict[str, bytes]:
             "parent": "minecraft:item/generated",
             "textures": {"layer0": "moderndynamics:item/attractor"},
         },
+        MODEL_FILTER: {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": "moderndynamics:item/filter"},
+        },
+        MODEL_INHIBITOR: {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": "moderndynamics:item/inhibitor"},
+        },
+        MODEL_WRENCH: {
+            "parent": "minecraft:item/handheld",
+            "textures": {"layer0": "moderndynamics:item/wrench"},
+        },
+        TAG_WRENCH: {"values": ["moderndynamics:wrench"]},
         LOOT: {
             "type": "minecraft:block",
             "random_sequence": "moderndynamics:blocks/item_pipe",
@@ -85,10 +132,27 @@ def build() -> dict[str, bytes]:
                 }
             ],
         },
+        LOOT_FLUID: {
+            "type": "minecraft:block",
+            "random_sequence": "moderndynamics:blocks/fluid_pipe",
+            "pools": [
+                {
+                    "rolls": 1,
+                    "condition": {"type": "minecraft:survives_explosion"},
+                    "entries": [{"type": "minecraft:item", "name": "moderndynamics:fluid_pipe"}],
+                }
+            ],
+        },
         RECIPE_PIPE: shaped(
             ["igi"],
             {"g": "minecraft:glass", "i": "minecraft:iron_ingot"},
             "moderndynamics:item_pipe",
+            8,
+        ),
+        RECIPE_FLUID_PIPE: shaped(
+            ["igi"],
+            {"g": "minecraft:glass", "i": "minecraft:copper_ingot"},
+            "moderndynamics:fluid_pipe",
             8,
         ),
         RECIPE_EXTRACTOR: shaped(
@@ -113,7 +177,42 @@ def build() -> dict[str, bytes]:
             "moderndynamics:attractor",
             1,
         ),
+        RECIPE_FILTER: shaped(
+            [" l ", "mrm", " p "],
+            {
+                "l": "minecraft:lapis_lazuli",
+                "m": "minecraft:iron_ingot",
+                "p": "minecraft:paper",
+                "r": "minecraft:redstone",
+            },
+            "moderndynamics:filter",
+            1,
+        ),
+        RECIPE_INHIBITOR: shaped(
+            ["mnm"],
+            {"m": "minecraft:iron_ingot", "n": "minecraft:iron_nugget"},
+            "moderndynamics:inhibitor",
+            4,
+        ),
+        RECIPE_WRENCH: shaped(
+            [" i ", "lii", "il "],
+            {"i": "minecraft:iron_ingot", "l": "minecraft:lapis_lazuli"},
+            "moderndynamics:wrench",
+            1,
+        ),
+        RECIPE_MACHINE_EXTENDER: shaped(
+            ["bbb", "ibf", "bbb"],
+            {
+                "b": "minecraft:iron_bars",
+                "i": "moderndynamics:item_pipe",
+                "f": "moderndynamics:fluid_pipe",
+            },
+            "moderndynamics:machine_extender",
+            4,
+        ),
     }
+    for block in [*ENERGY_BLOCKS, EXTENDER]:
+        files[f"data/moderndynamics/loot_table/blocks/{block}.json"] = loot_table(block)
     return {
         name: (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
         for name, body in files.items()

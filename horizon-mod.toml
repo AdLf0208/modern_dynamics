@@ -1,12 +1,16 @@
 id = "moderndynamics"
 name = "Modern Dynamics"
-version = "0.2.2"
-description = """A port of Modern Dynamics for Horizon: the item pipe, its six-side connection
-state and the extractor and attractor attachments. An extractor on one side of a pipe pulls up to
-four items every forty ticks from the inventory on that side into the pipe network's other
-inventories, nearest first; an attractor pulls from the network's other inventories into the
-inventory on its own side. Fluid and energy pipes, the filter and inhibitor attachments, the wrench
-and the attachment screen are not ported yet."""
+version = "0.2.6"
+description = """A port of Modern Dynamics for Horizon: the item and fluid pipes, the five energy
+cables, the machine extender, their six-side connection states and the extractor and attractor
+attachments. An extractor on one side of a pipe pulls the resource from the container on that side
+into the pipe network; an attractor pulls it out of the network into the container on its own side.
+The item pipe moves four items every forty ticks, nearest first; the fluid pipe moves up to twenty
+millibuckets per tick through its saved tank; an energy cable keeps a buffer per cable and its
+network feeds the machines beside it. A filter on a side gates what enters that side's
+inventory by its saved list (whitelist or blacklist), and an inhibitor demotes the paths through
+its side. The wrench toggles a side's connection or takes an attachment off, and a wrench in the
+off hand changes a placement. The attachment screen is not ported yet."""
 authors = ["Technici4n", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,
 # beside data/ and assets/. The id is the resource namespace and the only identity: Cargo's
@@ -22,5 +26,5 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-horizon = "0a875da91dbb0fdcb7ba8c42c11341aa229af51a"
+horizon = "7ec3f5b46c2cd06bff377e8080bffef3e7edff19"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
