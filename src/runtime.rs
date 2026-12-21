@@ -2634,27 +2634,6 @@ mod tests {
     }
 
     #[test]
-    fn the_advanced_upgrade_unlocks_the_routing_modes_and_oversending() {
-        // Upstream `ItemAttachedIo.getRoutingMode`/`getOversendingMode`: the saved
-        // setting is answered only while an upgrade allows the advanced behaviour;
-        // without it the side stays at closest and prevent-oversending.
-        for mode in RoutingMode::ALL {
-            assert_eq!(mode.allowed(false), RoutingMode::Closest, "{mode:?}");
-            assert_eq!(mode.allowed(true), mode);
-        }
-        for mode in Oversending::ALL {
-            assert_eq!(mode.allowed(false), Oversending::Prevent);
-            assert_eq!(mode.allowed(true), mode);
-        }
-        assert_eq!(Oversending::default(), Oversending::Prevent);
-        // The words round-trip and an unknown word is no setting.
-        for mode in Oversending::ALL {
-            assert_eq!(Oversending::named(mode.name()), Some(mode));
-        }
-        assert_eq!(Oversending::named("bogus"), None);
-    }
-
-    #[test]
     fn a_stuffed_buffer_waits_in_order_and_a_retry_empties_it() {
         // Upstream `ItemAttachedIo.stuffedItems`: what an insertion refused waits on
         // the attachment as a map from item to count, merged on every new refusal,
@@ -2950,5 +2929,33 @@ mod tests {
         );
         assert_eq!(upgrade_resource_path("noseparator"), None);
         assert_eq!(upgrade_resource_path("minecraft:"), None);
+    }
+}
+
+#[cfg(test)]
+mod slice18_red {
+    //! The slice-18 red reconstruction: the delivered 0.2.16 sources plus only
+    //! the new rule, so its failure is the missing advanced/oversending API.
+    use super::*;
+
+    #[test]
+    fn the_advanced_upgrade_unlocks_the_routing_modes_and_oversending() {
+        // Upstream `ItemAttachedIo.getRoutingMode`/`getOversendingMode`: the saved
+        // setting is answered only while an upgrade allows the advanced behaviour;
+        // without it the side stays at closest and prevent-oversending.
+        for mode in RoutingMode::ALL {
+            assert_eq!(mode.allowed(false), RoutingMode::Closest, "{mode:?}");
+            assert_eq!(mode.allowed(true), mode);
+        }
+        for mode in Oversending::ALL {
+            assert_eq!(mode.allowed(false), Oversending::Prevent);
+            assert_eq!(mode.allowed(true), mode);
+        }
+        assert_eq!(Oversending::default(), Oversending::Prevent);
+        // The words round-trip and an unknown word is no setting.
+        for mode in Oversending::ALL {
+            assert_eq!(Oversending::named(mode.name()), Some(mode));
+        }
+        assert_eq!(Oversending::named("bogus"), None);
     }
 }
