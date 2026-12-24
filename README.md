@@ -1,10 +1,51 @@
 # Modern Dynamics for Horizon
 
 A native Horizon port of **Modern Dynamics 0.9.6** (`Technici4n/Modern-Dynamics`,
-**LGPL-3.0-only**): the **item pipe** with its **extractor** and **attractor**
-attachments. An extractor pulls items out of the inventory on its side into the
-pipe network; an attractor pulls them out of the network into the inventory on
-its side. Either way 4 items move per operation, every 40 ticks.
+**LGPL-3.0-only**): the **item pipe** and the **fluid pipe** with their
+**extractor**, **attractor**, **filter**, **inhibitor** and **wrench** tools, the five
+**energy cables** (LV/MV/HV/EV/superconductor) and the **machine extender**. An
+extractor pulls the resource out of the container on its side; an attractor
+pulls it out of the network into the container on its side; a filter on a side
+gates what enters that side's inventory by its saved list (whitelist or
+blacklist), matching whole stacks by default and item ids only in the
+ignore-NBT mode the advanced behaviour upgrade unlocks (the same upgrade's
+ignore-damage mode drops the damage value from the comparison, its
+include-all-of-mod mode matches every item of the mods the listed items
+belong to, and its include-similar mode matches every stack of the listed
+items), an inhibitor demotes
+the paths through its side, and the wrench
+toggles a side's connection or takes an attachment off (a wrench in the off
+hand changes a placement), and the debug tool prints a pipe's or cable's network
+(its pipe positions and the inventory endpoints it reaches, or its cable
+positions and machine sides, or no node on a lone one). An empty-hand right-click on an attached side opens
+the attachment screen: each side's row is its filter slots (three, grown by its
+upgrade slots) and its four upgrade slots, and the filter slots are the saved
+lists.
+An attachment also has a saved redstone mode (ignored, high or low): it operates
+only while the pipe's redstone signal agrees with it, and a destination
+attachment that is disabled refuses what the network would insert through it;
+and a saved max-items setting caps what one operation of that side moves (the
+default and unupgraded maximum is 4), and a saved max-in-inventory setting caps
+the total items the inventory on that side may hold (0 is the screen's
+"Infinite" option). A saved routing mode per side orders the destinations an
+operation tries: nearest first (the default), farthest first, shuffled, or
+round-robin by a saved cursor; a saved oversending setting lets an operation take
+its whole batch and keep what the destinations refuse in the stuffed buffer. A
+batch the network refuses whole waits in the pipe's stuffed buffer on that side
+and is retried into the first freed slot. The routing modes, oversending and
+the ignore-NBT, ignore-damage, include-all-of-mod and include-similar filter
+modes are answered only while a side's
+upgrades allow the
+advanced behaviour (a comparator).
+An attachment also holds four upgrade slots per side, filled from the pack's
+`attachment_upgrades` data: a repeater halves the operation delay, a hopper adds
+five items per operation, a bucket or cauldron raises the fluid rate, and the
+other upgrade items add filter slots, item speed or the advanced behaviour. The item pipe
+moves up to 4 items per operation, every 40 ticks; the fluid pipe moves up to 20 mB
+per tick, banking an unused allowance so a cauldron's whole level can be taken;
+an energy cable keeps a buffer per cable and its network feeds the machines
+beside it; the machine extender answers the capability of the block under its
+column on its own sides.
 
 **LOCAL-ONLY** until the maintainer approves publishing (ARCHITECTURE.md §8);
 a published port travels under LGPL-3.0 with its complete corresponding source
@@ -12,10 +53,10 @@ a published port travels under LGPL-3.0 with its complete corresponding source
 
 - Format: one flat **SDK package** (`horizon-mod.toml` + `Cargo.toml` + `src/` +
   `assets/` + `data/`), mod API **0.2**, built by `cargo horizon-mod`.
-- Pin: SDK nightly `0a875da91dbb0fdcb7ba8c42c11341aa229af51a`, mixins
-  `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3.
+- Pin: SDK nightly `ee172b7b26ebc080a62d0914363e5e3c4de68c84`, mixins
+  `4b21053b491513f3991272cca1898e39889de06c`, game 26.4.1.
 - Class/tier: `content` / `machines`; approach per `horizon/docs/modpacks.md`
-  (block entity + its own tick + item transfer, not a data-only carry).
+  (block entity + its own tick + resource transfer, not a data-only carry).
 - Behaviour, gaps and verification: [notes.md](notes.md); upstream analysis:
   [FINDINGS.md](FINDINGS.md); **art provenance: [PROVENANCE.md](PROVENANCE.md)**
   (the upstream art is CC-BY-NC-SA-4.0 and is *not* carried: the textures are
@@ -26,12 +67,13 @@ a published port travels under LGPL-3.0 with its complete corresponding source
 ```text
 horizon-mod.toml                   The only manifest and the only identity
 Cargo.toml                         One crate; horizon-mod-api from .horizon/sdk/
-src/lib.rs                         The one impl Hooks: the pipe's BlockPart + BlockEntityPart
-src/runtime.rs                     Pure pipe logic and its tests (no game access)
-assets/moderndynamics/             The port's own art (drawn) and its blockstate, models, lang, items
-data/moderndynamics/               The port's own data: block, items, creative tab, recipes, loot table
-tools/gen_textures.py              Draws the four textures (deterministic, `--check`)
-tools/assemble_content.py          Writes the models, the loot table and the three recipes (own bytes)
+src/lib.rs                         The one impl Hooks: each pipe's/cable's parts and the extender's
+src/runtime.rs                     Pure pipe and energy logic and its tests (no game access)
+assets/moderndynamics/             The port's own art (drawn) and its blockstates, models, lang, items
+data/moderndynamics/               The port's own data: blocks, creative tab, recipes, loot tables,
+                                   attachment_upgrades
+tools/gen_textures.py              Draws every texture (deterministic, `--check`)
+tools/assemble_content.py          Writes the models, the loot tables and the recipes (own bytes)
 tools/check_provenance.py          Proves 0 packaged files match a jar entry; writes PROVENANCE.md
 tools/recipe_check.py              Crafts every carried recipe in game, with a wrong-grid control
 tools/e2e.sh                       Fail-capable in-game pipe scenario (needs a launcher-built game)
@@ -41,21 +83,8 @@ LICENSE, LICENSE-NOTICE.md         Inside the package
 
 ## Build and verify
 
-```sh
-cd ports/moderndynamics
-cargo horizon-mod build            # fetches .horizon/sdk/ on first use; packs target/horizon-mod/
-cp target/horizon-mod/moderndynamics.hmod .
-cargo horizon-mod check moderndynamics.hmod
-cargo horizon-mod fits moderndynamics.hmod --build nightly
-```
-
-Run the compile steps through a build slot (`CARGO_INCREMENTAL=0`, no
-`--target-dir`; `BUILD_LOCAL=1` because the SDK tool is only installed here):
-
-```sh
-BUILD_LOCAL=1 ports/tools/build-slot.sh run --job sdk-md --port ports/moderndynamics --step test \
-  -- bash -c 'cd ports/moderndynamics && cargo test'
-```
-
-The in-game scenario builds a game that carries the package with the launcher and
-runs it (`ports/tools/launcher-game.sh run moderndynamics`); see `notes.md`.
+The slice pipeline is GitHub-hosted (Tier G primary): the workflow on
+`test/github-actions-moderndynamics` runs fmt, tests, clippy, the package build
+twice (byte-identical), `cargo horizon-mod check`/`fits` and the in-game e2e,
+and `ports/tools/gh-slice.sh mirror` deploys the verified package. The host runs
+no cargo (a hosted-only rule); see `ports/_shared/github-actions-pipeline.md`.

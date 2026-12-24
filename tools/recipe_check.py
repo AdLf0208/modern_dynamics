@@ -2,18 +2,19 @@
 """Craft every carried Modern Dynamics recipe in a real crafting table.
 
 The parity rule (AGENTS.md, 2026-11-20): a carried recipe that is never crafted
-is dead data. This drives all three shaped recipes the package ships — the item
-pipe (8), the extractor (1) and the attractor (1) — through `horizon-ctl`:
+is dead data. This drives every shaped recipe the package ships — the item
+pipe (8), the fluid pipe (8), the extractor/attractor/filter (1), the
+inhibitor (4) and the machine extender (4) — through `horizon-ctl`:
 
 - the ingredients are given, placed into the grid one by one (slots 100..108,
   row-major), the result slot (200) is read back, and taking it must leave the
   grid empty and add exactly `count` of the declared id to the inventory, with
   every ingredient consumed;
-- a **negative grid** follows: the attractor's pattern with a lapis lazuli where
-  its ender pearl goes. No recipe in this package or in vanilla matches that
+- a **negative grid** follows: the attractor's pattern with a diamond where
+  its ender pearl goes (lapis would craft a filter: the two recipes share the
+  rest of the pattern). No recipe in this package or in vanilla matches that
   grid, so the result slot must stay empty — the differential that proves the
-  three PASS lines above are about these recipes and not about "any grid
-  crafts".
+  PASS lines above are about these recipes and not about "any grid crafts".
 
 Usage:
     python3 tools/recipe_check.py --socket SOCK --ctl CTL --table 60 100 6
@@ -36,14 +37,15 @@ GRID = {
 }
 RESULT_SLOT = 200
 
-# The differential: the attractor's own pattern with lapis where its ender pearl goes.
-# No carried recipe and no vanilla recipe matches it, so it must craft nothing.
+# The differential: the attractor's own pattern with a diamond where its ender pearl goes.
+# (Not lapis: that grid is the filter's recipe.) No carried recipe and no vanilla recipe
+# matches it, so it must craft nothing.
 NEGATIVE = {
-    "name": "attractor grid with lapis instead of an ender pearl",
+    "name": "attractor grid with a diamond instead of an ender pearl",
     "type": "minecraft:crafting_shaped",
-    "pattern": [" l ", "mrm", " p "],
+    "pattern": [" d ", "mrm", " p "],
     "key": {
-        "l": "minecraft:lapis_lazuli",
+        "d": "minecraft:diamond",
         "m": "minecraft:iron_ingot",
         "p": "minecraft:paper",
         "r": "minecraft:redstone",
@@ -148,7 +150,11 @@ def place(client: Client, item: str, targets: list[int]) -> None:
 
 
 def open_table(client: Client, table: list[int]) -> None:
-    """Put a fresh crafting table down and open it with a real right-click."""
+    """Put a fresh crafting table down and open it with a real right-click.
+
+    The right-click is retried: the server can correct the teleported position
+    back ("moved wrongly"), and a click from the wrong spot opens nothing.
+    """
     client.close()
     client.wait(2)
     x, y, z = table
@@ -159,8 +165,14 @@ def open_table(client: Client, table: list[int]) -> None:
     client.wait(2)
     client.run("command", "clear @s")
     client.wait(1)
-    client.run("interact", str(x), str(y), str(z))
-    client.wait(2)
+    for _ in range(3):
+        client.run("interact", str(x), str(y), str(z))
+        client.wait(2)
+        if "slots" in client.run("screen"):
+            return
+        client.close()
+        client.wait(2)
+    raise SystemExit(f"no crafting table menu opened at {x}, {y}, {z}")
 
 
 def grid_up(client: Client, recipe: dict) -> dict[str, int]:
