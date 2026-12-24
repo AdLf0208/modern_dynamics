@@ -13,7 +13,8 @@
     "north": { "type": "boolean" },
     "south": { "type": "boolean" },
     "west": { "type": "boolean" },
-    "east": { "type": "boolean" }
+    "east": { "type": "boolean" },
+    "waterlogged": { "type": "boolean" }
   },
   "shapes": {
     "default": [[0.3125, 0.3125, 0.3125, 0.6875, 0.6875, 0.6875]]
